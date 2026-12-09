@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="fr" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Enregistrement des lots</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1f6b4a">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--bg:#f3f5f2;--card:#fff;--ink:#17231c;--mut:#5c6b61;--acc:#1f6b4a;--line:#d5ddd7;--bad:#b3261e}
+@media(prefers-color-scheme:dark){:root{--bg:#121714;--card:#1b231e;--ink:#e8efe9;--mut:#9aaa9f;--acc:#4cc38a;--line:#2e3a32;--bad:#ff8a80}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Segoe UI",Tahoma,Arial,sans-serif;padding:14px;max-width:560px;margin-inline:auto}
+h1{font-size:20px;margin:6px 0 2px}
+.sub{font-size:15px;font-weight:400;color:var(--mut);line-height:1.4}
+.sub2{font-size:14px;font-weight:300;margin-bottom:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:12px}
+label{display:block;font-size:12px;color:var(--mut);margin:7px 0 3px}
+input[type=text],input[type=search],input[type=number]{width:100%;padding:12px;font-size:18px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+input[readonly]{opacity:.9}
+button{font:inherit;padding:12px 16px;border-radius:8px;border:1px solid var(--acc);background:var(--acc);color:#fff;width:100%;margin-top:10px}
+button.sec{background:transparent;color:var(--acc);padding:7px 10px;font-size:13px;margin-top:8px}
+input[type=text].sm{font-size:14px;padding:7px 9px;border-radius:6px}
+.g3{display:grid;grid-template-columns:1.5fr 1.2fr .8fr;gap:6px}
+.g3>div{min-width:0}
+#del{padding:7px 10px;font-size:13px;margin-top:8px}
+#save{padding:10px 16px}
+.row{display:flex;gap:8px}.row>*{flex:1}
+#setup{padding:8px 12px;font-size:13px}
+#setup input[type=file]{font-size:13px;width:100%;margin-top:4px}
+#setup #count{font-size:12px;margin-top:2px}
+#setup details{font-size:12px;color:var(--mut);margin-top:4px}
+#setup summary{cursor:pointer}
+tbody tr{cursor:pointer}
+tbody tr.sel td{background:var(--acc);color:#fff}
+#del{display:none;background:var(--bad);border-color:var(--bad)}
+#toast{position:fixed;top:12px;inset-inline:12px;max-width:536px;margin-inline:auto;padding:12px 14px;border-radius:8px;background:var(--bad);color:#fff;font-size:15px;box-shadow:0 4px 14px rgba(0,0,0,.35);z-index:20;opacity:0;pointer-events:none;transition:opacity .2s}
+#toast.show{opacity:1}
+.wrap{position:relative}
+#sug{display:none;position:absolute;inset-inline:0;top:100%;z-index:5;max-height:260px;overflow-y:auto;background:var(--card);border:1px solid var(--acc);border-radius:8px;margin-top:2px}
+#sug div{padding:10px 12px;border-bottom:1px solid var(--line)}
+#sug div:last-child{border-bottom:0}
+#sug b{display:block;font-size:17px;direction:ltr;text-align:left}
+#sug small{color:var(--mut);direction:ltr;display:block;text-align:left}
+#msg{min-height:22px;font-size:14px;margin-top:6px}
+.bad{color:var(--bad)}.ok{color:var(--acc)}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{border-bottom:1px solid var(--line);padding:6px;text-align:left;white-space:nowrap}
+</style>
+</head>
+<body>
+<h1>Enregistrement des lots</h1>
+<div class="sub">Gestionnaire des stocks</div>
+<div class="sub sub2">DerradjiAbdallah</div>
+
+<div class="card" id="setup">
+  <b>1) Charger la base des articles</b>
+  <input type="file" id="file" accept=".csv,.txt">
+  <div id="count"></div>
+  <details><summary>Aide</summary>Enregistrez la feuille Excel au format <b>CSV UTF-8</b>, avec les colonnes dans cet ordre : code article, désignation, numéro de lot, date de péremption, unité (facultatif). Puis sélectionnez-la ici (une seule fois).</details>
+  <details><summary>Synchronisation Google Sheets</summary>
+    <input class="sm" type="text" id="apiurl" placeholder="URL du script (https://script.google.com/...)" style="margin-top:4px">
+    <input class="sm" type="text" id="apikey" placeholder="Clé secrète" style="margin-top:4px">
+    <div class="row"><button class="sec" id="cfgsave">Enregistrer</button><button class="sec" id="syncnow">Synchroniser</button></div>
+  </details>
+  <div id="syncst" style="font-size:12px;margin-top:4px;color:var(--mut)"></div>
+</div>
+</div>
+
+<div class="card">
+  <label>Numéro de lot</label>
+  <div class="wrap">
+    <input type="search" id="lot" inputmode="text" autocomplete="off" placeholder="Saisir 4 caractères du lot">
+    <div id="sug"></div>
+  </div>
+  <label>Désignation</label><input class="sm" type="text" id="name" readonly>
+  <div class="g3">
+    <div><label>Code</label><input class="sm" type="text" id="code" readonly></div>
+    <div><label>Péremption</label><input class="sm" type="text" id="exp" readonly></div>
+    <div><label>Unité</label><input class="sm" type="text" id="unit" list="units" autocomplete="off" placeholder="kg, un"></div>
+  </div>
+  <datalist id="units"><option value="kg"><option value="g"><option value="un"><option value="L"><option value="ml"><option value="m"><option value="boîte"><option value="sachet"></datalist>
+  <div id="msg"></div>
+  <button id="save">Enregistrer</button>
+</div>
+
+<div class="card">
+  <b>Registre (<span id="n">0</span>)</b>
+  <div class="tw"><table id="tbl"><thead><tr><th>#</th><th>Code</th><th>Désignation</th><th>Lot</th><th>Péremption</th><th>Unité</th><th>Date/heure</th></tr></thead><tbody></tbody></table></div>
+  <button id="del">Supprimer la ligne sélectionnée</button>
+  <div class="row">
+    <button class="sec" id="exp_csv">Exporter vers Excel</button>
+    <button class="sec" id="clr">Effacer le registre</button>
+  </div>
+</div>
+
+<div id="toast"></div>
+<script>
+var DB={}, UNITS={}, LOG=[], cur=null, selIdx=-1, tt;
+var $=function(i){return document.getElementById(i)};
+function ld(k){try{return JSON.parse(localStorage.getItem(k)||"null")}catch(e){return null}}
+function sv(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+function norm(s){return String(s).trim().replace(/[٠-٩]/g,function(d){return "٠١٢٣٤٥٦٧٨٩".indexOf(d)}).toLowerCase()}
+function parseCSV(t){
+  t=t.replace(/^\uFEFF/,"");
+  var first=t.split(/\r?\n/)[0], d=first.indexOf(";")>first.indexOf(",")&&first.indexOf(";")>-1?";":(first.indexOf("\t")>-1?"\t":",");
+  var rows=[],r=[],c="",q=false;
+  for(var i=0;i<t.length;i++){var ch=t[i];
+    if(q){if(ch=='"'){if(t[i+1]=='"'){c+='"';i++}else q=false}else c+=ch}
+    else if(ch=='"')q=true;
+    else if(ch==d){r.push(c);c=""}
+    else if(ch=="\n"){r.push(c.replace(/\r$/,""));rows.push(r);r=[];c=""}
+    else c+=ch}
+  if(c||r.length){r.push(c);rows.push(r)}
+  return rows}
+function loadDB(rows){
+  DB={};var n=0;
+  rows.forEach(function(r,i){
+    if(r.length<4)return;
+    var lot=norm(r[2]); if(!lot||(i==0&&isNaN(parseFloat(r[2]))&&!/\d/.test(r[2])))return;
+    var e={code:r[0].trim(),name:r[1].trim(),lot:r[2].trim(),exp:r[3].trim(),unit:(r[4]||"").trim()};
+    var L=DB[lot]=DB[lot]||[];
+    if(!L.some(function(x){return x.code===e.code&&x.exp===e.exp}))L.push(e);n++});
+  sv("db2",DB);show()}
+function cnt(){var n=0;for(var k in DB)n+=DB[k].length;return n}
+function show(){var n=cnt();$("count").textContent=n?(n+" lignes chargées — fonctionne hors ligne"):"Aucune donnée chargée";$("count").className=n?"ok":"bad"}
+function toast(m){var t=$("toast");t.textContent=m;t.className="show";clearTimeout(tt);tt=setTimeout(function(){t.className=""},3500);if(navigator.vibrate)navigator.vibrate(200)}
+function render(){
+  var tb=$("tbl").tBodies[0];tb.innerHTML="";
+  LOG.forEach(function(e,i){var tr=tb.insertRow();if(i===selIdx)tr.className="sel";
+    [(i+1)+(e.synced?" ✓":""),e.code,e.name,e.lot,e.exp,e.unit||"",e.t].forEach(function(v){tr.insertCell().textContent=v});
+    tr.onclick=function(){selIdx=(selIdx===i?-1:i);render()}});
+  $("n").textContent=LOG.length;
+  $("del").style.display=selIdx>=0?"block":"none"}
+function look(){
+  var k=norm($("lot").value),L=DB[k]||[];cur=L.length===1?L[0]:null;
+  fill(cur);
+  $("msg").textContent=!k?"":(!L.length?"Numéro de lot introuvable":(L.length>1?L.length+" articles pour ce lot : choisissez dans la liste":""));$("msg").className="bad"}
+function fill(e){$("unit").value=e?(e.unit||UNITS[e.code]||""):"";$("name").value=e?e.name:"";$("code").value=e?e.code:"";$("exp").value=e?e.exp:""}
+function hideSug(){$("sug").style.display="none"}
+function sugg(){
+  var v=norm($("lot").value),box=$("sug");box.innerHTML="";
+  if(v.length<4||(DB[v]&&DB[v].length===1)){hideSug();return}
+  var a=[],b=[],c=[];
+  for(var k in DB){
+    if(k.indexOf(v)===0)a=a.concat(DB[k]);
+    else if(k.slice(-v.length)===v)b=b.concat(DB[k]);
+    else if(k.indexOf(v)>0)c=c.concat(DB[k])}
+  var m=a.concat(b,c).slice(0,40);
+  if(!m.length){hideSug();return}
+  m.forEach(function(e){
+    var d=document.createElement("div");
+    d.innerHTML="<b></b><small></small>";
+    d.firstChild.textContent=e.lot;d.lastChild.textContent=e.name+" | "+e.code+" | "+e.exp;
+    d.onclick=function(){$("lot").value=e.lot;cur=e;fill(e);$("msg").textContent="";hideSug()};
+    box.appendChild(d)});
+  box.style.display="block"}
+$("lot").addEventListener("input",function(){look();sugg()});
+document.addEventListener("click",function(e){if(!e.target.closest(".wrap"))hideSug()});
+$("file").addEventListener("change",function(e){
+  var f=e.target.files[0];if(!f)return;var fr=new FileReader();
+  fr.onload=function(){loadDB(parseCSV(fr.result))};fr.readAsText(f,"UTF-8")});
+$("save").onclick=function(){
+  if(!cur){$("msg").textContent="Saisissez d'abord un numéro de lot valide";$("msg").className="bad";return}
+  var dup=LOG.some(function(e){return e.lot.toLowerCase()===cur.lot.toLowerCase()&&e.code===cur.code});
+  if(dup){toast("Lot déjà enregistré : "+cur.lot+" ("+cur.name+")");$("msg").textContent="Ce lot est déjà dans le registre";$("msg").className="bad";return}
+  selIdx=-1;var u=$("unit").value.trim();if(u){UNITS[cur.code]=u;sv("units",UNITS)}
+  LOG.push({code:cur.code,name:cur.name,lot:cur.lot,exp:cur.exp,unit:u,id:newId(),synced:false,t:new Date().toLocaleString("fr-FR")});
+  sv("log",LOG);render();
+  syncAll();$("msg").textContent="Enregistré : "+cur.name;$("msg").className="ok";
+  $("lot").value="";hideSug();cur=null;$("name").value=$("code").value=$("exp").value=$("unit").value="";$("lot").focus()};
+$("exp_csv").onclick=function(){
+  if(!LOG.length)return;
+  var s="\uFEFF#,Code,Désignation,Numéro de lot,Date de péremption,Unité,Date/heure\n";
+  LOG.forEach(function(e,i){s+=[i+1,e.code,e.name,e.lot,e.exp,e.unit||"",e.t].map(function(v){return '"'+String(v).replace(/"/g,'""')+'"'}).join(",")+"\n"});
+  var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([s],{type:"text/csv;charset=utf-8"}));
+  a.download="registre_lots.csv";document.body.appendChild(a);a.click();a.remove()};
+$("del").onclick=function(){
+  if(selIdx<0)return;var e=LOG[selIdx];
+  if(confirm("Supprimer cette ligne ?\n"+e.lot+" - "+e.name)){LOG.splice(selIdx,1);selIdx=-1;sv("log",LOG);render()}};
+$("clr").onclick=function(){if(confirm("Effacer tout le registre ? Assurez-vous de l'avoir exporté avant.")){LOG=[];selIdx=-1;sv("log",LOG);render()}};
+var CFG=ld("cfg")||{url:"",key:""},syncing=false;
+function newId(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
+function stat(){
+  var p=LOG.filter(function(e){return !e.synced}).length;
+  $("syncst").textContent=(CFG.url?(navigator.onLine?"En ligne":"Hors ligne"):"Google Sheets non configuré")+(p?" · "+p+" en attente":(CFG.url?" · tout est synchronisé":""))}
+function jsonRes(r){return r.text().then(function(t){var j;try{j=JSON.parse(t)}catch(e){throw new Error("html")}if(j.error)throw new Error(j.error);return j})}
+function errMsg(e){var m=(e&&e.message)||"";
+  if(m==="unauthorized")return "clé secrète incorrecte";
+  if(m.indexOf("Stock")>-1)return "onglet Stock introuvable";
+  if(m==="html")return "script non public ou URL incorrecte";
+  if(/fetch|network/i.test(m))return "connexion impossible (URL incorrecte ou script non publié)";
+  return m||"erreur"}
+function pull(){
+  return fetch(CFG.url+"?key="+encodeURIComponent(CFG.key)).then(jsonRes).then(function(j){
+    if(!j.rows)throw new Error("bad");loadDB(j.rows)})}
+function push(){
+  var p=LOG.filter(function(e){return !e.synced});
+  if(!p.length)return Promise.resolve();
+  return fetch(CFG.url,{method:"POST",body:JSON.stringify({key:CFG.key,records:p})}).then(jsonRes).then(function(j){
+    if(!j.ok)throw new Error("bad");
+    var ok={};j.saved.forEach(function(id){ok[id]=1});
+    LOG.forEach(function(e){if(ok[e.id])e.synced=true});sv("log",LOG)})}
+function syncAll(){
+  if(!CFG.url||!navigator.onLine||syncing){stat();return}
+  syncing=true;$("syncst").textContent="Synchronisation…";
+  push().then(pull).then(function(){syncing=false;render();stat()},function(e){syncing=false;render();stat();$("syncst").textContent+=" · échec : "+errMsg(e)})}
+$("apiurl").value=CFG.url;$("apikey").value=CFG.key;
+$("cfgsave").onclick=function(){var u=$("apiurl").value.trim();if(u&&!/\/exec$/.test(u)){$("syncst").textContent="L'URL doit se terminer par /exec";return}CFG={url:u,key:$("apikey").value.trim()};sv("cfg",CFG);syncAll()};
+$("syncnow").onclick=syncAll;
+window.addEventListener("online",syncAll);window.addEventListener("offline",stat);
+DB=ld("db2")||{};UNITS=ld("units")||{};LOG=ld("log")||[];
+LOG.forEach(function(e){if(!e.id){e.id=newId();e.synced=false}});
+show();render();stat();setTimeout(syncAll,600);
+if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})})}
+</script>
+</body>
+</html>
