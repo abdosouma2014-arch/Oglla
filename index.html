@@ -9,73 +9,77 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>
-:root{--bg:#f3f5f2;--card:#fff;--ink:#17231c;--mut:#5c6b61;--acc:#1f6b4a;--line:#d5ddd7;--bad:#b3261e}
-@media(prefers-color-scheme:dark){:root{--bg:#121714;--card:#1b231e;--ink:#e8efe9;--mut:#9aaa9f;--acc:#4cc38a;--line:#2e3a32;--bad:#ff8a80}}
+:root{--bg:#f1f4f2;--card:#fff;--ink:#17231c;--mut:#667469;--acc:#1f6b4a;--onacc:#fff;--hd:#1f6b4a;--line:#dde4df;--bad:#b3261e;--soft:#f6f8f7;--sh:0 1px 2px rgba(20,40,30,.06),0 2px 8px rgba(20,40,30,.05)}
+@media(prefers-color-scheme:dark){:root{--bg:#101512;--card:#19211c;--ink:#e8efe9;--mut:#9aaa9f;--acc:#4cc38a;--onacc:#07210f;--hd:#16442f;--line:#2b372f;--bad:#ff8a80;--soft:#141b17;--sh:none}}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Segoe UI",Tahoma,Arial,sans-serif;padding:14px;max-width:560px;margin-inline:auto}
-h1{font-size:20px;margin:6px 0 2px}
-.sub{font-size:15px;font-weight:400;color:var(--mut);line-height:1.4}
-.sub2{font-size:14px;font-weight:300;margin-bottom:12px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:12px}
-label{display:block;font-size:12px;color:var(--mut);margin:7px 0 3px}
-input[type=text],input[type=search],input[type=number]{width:100%;padding:12px;font-size:18px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,"Segoe UI",Tahoma,Arial,sans-serif;padding:12px;max-width:560px;margin-inline:auto}
+.top{background:var(--hd);color:#fff;border-radius:12px;padding:12px 14px;margin-bottom:12px;box-shadow:var(--sh);display:flex;gap:10px;align-items:center;justify-content:space-between}
+.top h1{font-size:17px;margin:0;font-weight:650;letter-spacing:.2px}
+.top .s{font-size:12px;opacity:.85;margin-top:1px}
+#syncst{font-size:11px;line-height:1.3;background:rgba(255,255,255,.16);border-radius:999px;padding:4px 10px;max-width:52%;text-align:center}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:12px;box-shadow:var(--sh)}
+.ct{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+.ct b{font-size:13px;font-weight:650;text-transform:uppercase;letter-spacing:.5px;color:var(--mut)}
+.badge{background:var(--soft);border:1px solid var(--line);border-radius:999px;padding:1px 9px;font-size:12px;font-weight:600}
+label{display:block;font-size:12px;color:var(--mut);margin:8px 0 3px}
+input[type=text],input[type=search],input[type=number]{width:100%;padding:9px 11px;font-size:15px;border:1px solid var(--line);border-radius:8px;background:var(--soft);color:var(--ink);outline:none}
+input:focus{border-color:var(--acc);box-shadow:0 0 0 3px rgba(31,107,74,.15)}
+#lot{font-size:18px;padding:11px 12px;background:var(--card);font-weight:600;letter-spacing:.3px}
 input[readonly]{opacity:.9}
-button{font:inherit;padding:12px 16px;border-radius:8px;border:1px solid var(--acc);background:var(--acc);color:#fff;width:100%;margin-top:10px}
-button.sec{background:transparent;color:var(--acc);padding:7px 10px;font-size:13px;margin-top:8px}
-input[type=text].sm{font-size:14px;padding:7px 9px;border-radius:6px}
-.g3{display:grid;grid-template-columns:1.5fr 1.2fr .8fr;gap:6px}
-.g3>div{min-width:0}
-#del{padding:7px 10px;font-size:13px;margin-top:8px}
-#save{padding:10px 16px}
-.row{display:flex;gap:8px}.row>*{flex:1}
-#setup{padding:8px 12px;font-size:13px}
-#setup input[type=file]{font-size:13px;width:100%;margin-top:4px}
-#setup #count{font-size:12px;margin-top:2px}
-#setup details{font-size:12px;color:var(--mut);margin-top:4px}
-#setup summary{cursor:pointer}
-tbody tr{cursor:pointer}
-tbody tr.sel td{background:var(--acc);color:#fff}
-#del{display:none;background:var(--bad);border-color:var(--bad)}
-#toast{position:fixed;top:12px;inset-inline:12px;max-width:536px;margin-inline:auto;padding:12px 14px;border-radius:8px;background:var(--bad);color:#fff;font-size:15px;box-shadow:0 4px 14px rgba(0,0,0,.35);z-index:20;opacity:0;pointer-events:none;transition:opacity .2s}
+input[type=file]{font-size:13px;width:100%;margin-top:2px}
+button{font:inherit;font-size:13px;font-weight:600;padding:7px 12px;border-radius:8px;border:1px solid var(--acc);background:var(--acc);color:var(--onacc);cursor:pointer;margin:0;width:auto;line-height:1.2}
+button.sec{background:transparent;color:var(--acc)}
+button.dng{background:transparent;color:var(--bad);border-color:var(--bad)}
+button:disabled{opacity:.55}
+button:active{transform:scale(.97)}
+#save{width:100%;margin-top:12px;padding:10px;font-size:15px}
+.g3{display:grid;grid-template-columns:1.5fr 1.2fr .8fr;gap:6px}.g3>div{min-width:0}
+.row{display:flex;gap:6px;margin-top:6px}
+.bar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:6px 0 8px}
+.bar .sp{flex:1}
+#del{display:none}
+details{font-size:12px;color:var(--mut);margin-top:6px}summary{cursor:pointer}
+details input.sm{font-size:13px;padding:7px 9px;margin-top:4px}
+#count{font-size:12px;margin-top:3px}
+.tw{overflow:auto;max-height:340px;border:1px solid var(--line);border-radius:8px}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th{position:sticky;top:0;background:var(--soft);font-size:11px;text-transform:uppercase;letter-spacing:.4px;color:var(--mut)}
+th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;white-space:nowrap}
+tbody tr{cursor:pointer}tbody tr:nth-child(even) td{background:var(--soft)}
+tbody tr.sel td{background:var(--acc);color:var(--onacc)}
+.wrap{position:relative}
+#sug{display:none;position:absolute;inset-inline:0;top:100%;z-index:5;max-height:260px;overflow-y:auto;background:var(--card);border:1px solid var(--acc);border-radius:8px;margin-top:3px;box-shadow:0 6px 18px rgba(0,0,0,.18)}
+#sug div{padding:8px 12px;border-bottom:1px solid var(--line)}#sug div:last-child{border-bottom:0}
+#sug b{display:block;font-size:16px;direction:ltr;text-align:left}
+#sug small{color:var(--mut);direction:ltr;display:block;text-align:left}
+#msg{min-height:20px;font-size:13px;margin-top:6px}
+.bad{color:var(--bad)}.ok{color:var(--acc)}
+#toast{position:fixed;top:12px;inset-inline:12px;max-width:536px;margin-inline:auto;padding:11px 14px;border-radius:10px;background:var(--bad);color:#fff;font-size:14px;box-shadow:0 4px 14px rgba(0,0,0,.35);z-index:20;opacity:0;pointer-events:none;transition:opacity .25s}
 #toast.show{opacity:1}
 #toast.okt{background:#1f6b4a}
-#sendst{font-size:13px;margin-top:6px;color:var(--mut)}
-#sendst.ok{color:var(--acc)}
-#sendst.bad{color:var(--bad)}
-.wrap{position:relative}
-#sug{display:none;position:absolute;inset-inline:0;top:100%;z-index:5;max-height:260px;overflow-y:auto;background:var(--card);border:1px solid var(--acc);border-radius:8px;margin-top:2px}
-#sug div{padding:10px 12px;border-bottom:1px solid var(--line)}
-#sug div:last-child{border-bottom:0}
-#sug b{display:block;font-size:17px;direction:ltr;text-align:left}
-#sug small{color:var(--mut);direction:ltr;display:block;text-align:left}
-#msg{min-height:22px;font-size:14px;margin-top:6px}
-.bad{color:var(--bad)}.ok{color:var(--acc)}
-.tw{overflow-x:auto}
-table{border-collapse:collapse;width:100%;font-size:14px}
-th,td{border-bottom:1px solid var(--line);padding:6px;text-align:left;white-space:nowrap}
 </style>
 </head>
 <body>
-<h1>Enregistrement des lots</h1>
-<div class="sub">Gestionnaire des stocks</div>
-<div class="sub sub2">DerradjiAbdallah</div>
+<div class="top">
+  <div><h1>Enregistrement des lots</h1><div class="s">Gestionnaire des stocks · DerradjiAbdallah</div></div>
+  <div id="syncst"></div>
+</div>
 
 <div class="card" id="setup">
-  <b>1) Charger la base des articles</b>
+  <div class="ct"><b>Base des articles</b></div>
   <input type="file" id="file" accept=".csv,.txt">
   <div id="count"></div>
   <details><summary>Aide</summary>Enregistrez la feuille Excel au format <b>CSV UTF-8</b>, avec les colonnes dans cet ordre : code article, désignation, numéro de lot, date de péremption, unité (facultatif). Puis sélectionnez-la ici (une seule fois).</details>
   <details><summary>Synchronisation Google Sheets</summary>
-    <input class="sm" type="text" id="apiurl" placeholder="URL du script (https://script.google.com/...)" style="margin-top:4px">
-    <input class="sm" type="text" id="apikey" placeholder="Clé secrète" style="margin-top:4px">
+    <input class="sm" type="text" id="apiurl" placeholder="URL du script (https://script.google.com/...)">
+    <input class="sm" type="text" id="apikey" placeholder="Clé secrète">
     <div class="row"><button class="sec" id="cfgsave">Enregistrer</button><button class="sec" id="syncnow">Synchroniser</button></div>
   </details>
-  <div id="syncst" style="font-size:12px;margin-top:4px;color:var(--mut)"></div>
-</div>
 </div>
 
 <div class="card">
-  <label>Numéro de lot</label>
+  <div class="ct"><b>Nouvel enregistrement</b></div>
+  <label style="margin-top:0">Numéro de lot</label>
   <div class="wrap">
     <input type="search" id="lot" inputmode="text" autocomplete="off" placeholder="Saisir 4 caractères du lot">
     <div id="sug"></div>
@@ -92,15 +96,15 @@ th,td{border-bottom:1px solid var(--line);padding:6px;text-align:left;white-spac
 </div>
 
 <div class="card">
-  <b>Registre (<span id="n">0</span>)</b>
-  <div class="tw"><table id="tbl"><thead><tr><th>#</th><th>Code</th><th>Désignation</th><th>Lot</th><th>Péremption</th><th>Unité</th><th>Date/heure</th></tr></thead><tbody></tbody></table></div>
-  <button id="del">Supprimer la ligne sélectionnée</button>
-  <div class="row">
-    <button class="sec" id="exp_csv">Exporter vers Excel</button>
-    <button class="sec" id="clr">Effacer le registre</button>
+  <div class="ct"><b>Registre</b><span class="badge" id="n">0</span></div>
+  <div class="bar">
+    <button id="sendbatch" title="Envoyer vers Google Sheets (nouvel onglet)">Envoyer vers Sheets</button>
+    <button class="sec" id="exp_csv" title="Exporter vers Excel">Excel</button>
+    <span class="sp"></span>
+    <button class="dng" id="del">Supprimer la ligne</button>
+    <button class="dng" id="clr" title="Effacer le registre">Effacer</button>
   </div>
-  <button id="sendbatch">Envoyer vers Google Sheets (nouvel onglet)</button>
-  <div id="sendst"></div>
+  <div class="tw"><table id="tbl"><thead><tr><th>#</th><th>Code</th><th>Désignation</th><th>Lot</th><th>Péremption</th><th>Unité</th><th>Date/heure</th></tr></thead><tbody></tbody></table></div>
 </div>
 
 <div id="toast"></div>
@@ -133,14 +137,14 @@ function loadDB(rows){
   sv("db2",DB);show()}
 function cnt(){var n=0;for(var k in DB)n+=DB[k].length;return n}
 function show(){var n=cnt();$("count").textContent=n?(n+" lignes chargées — fonctionne hors ligne"):"Aucune donnée chargée";$("count").className=n?"ok":"bad"}
-function toast(m,ok){var t=$("toast");t.textContent=m;t.className=ok?"show okt":"show";clearTimeout(tt);tt=setTimeout(function(){t.className=""},ok?6000:3500);if(navigator.vibrate)navigator.vibrate(200)}
+function toast(m,ok){var t=$("toast");t.textContent=m;t.className=ok?"show okt":"show";clearTimeout(tt);tt=setTimeout(function(){t.className=""},ok?6000:4500);if(navigator.vibrate)navigator.vibrate(200)}
 function render(){
   var tb=$("tbl").tBodies[0];tb.innerHTML="";
   LOG.forEach(function(e,i){var tr=tb.insertRow();if(i===selIdx)tr.className="sel";
     [(i+1)+(e.synced?" ✓":"")+(e.sent?" ⇧":""),e.code,e.name,e.lot,e.exp,e.unit||"",e.t].forEach(function(v){tr.insertCell().textContent=v});
     tr.onclick=function(){selIdx=(selIdx===i?-1:i);render()}});
   $("n").textContent=LOG.length;
-  var pb=LOG.filter(function(e){return !e.sent}).length;$("sendbatch").textContent="Envoyer vers Google Sheets (nouvel onglet)"+(pb?" · "+pb+" à envoyer":"");
+  var pb=LOG.filter(function(e){return !e.sent}).length;$("sendbatch").textContent="Envoyer vers Sheets"+(pb?" · "+pb:"");
   $("del").style.display=selIdx>=0?"block":"none"}
 function look(){
   var k=norm($("lot").value),L=DB[k]||[];cur=L.length===1?L[0]:null;
@@ -219,8 +223,6 @@ $("apiurl").value=CFG.url;$("apikey").value=CFG.key;
 $("cfgsave").onclick=function(){var u=$("apiurl").value.trim();if(u&&!/\/exec$/.test(u)){$("syncst").textContent="L'URL doit se terminer par /exec";return}CFG={url:u,key:$("apikey").value.trim()};sv("cfg",CFG);syncAll()};
 $("syncnow").onclick=syncAll;
 
-var LS=ld("lastsend");
-function showLast(){if(LS){$("sendst").textContent="⇧ Dernier envoi : "+LS.count+" ligne(s) reçue(s) dans l'onglet « "+LS.sheet+" » le "+LS.t;$("sendst").className="ok"}}
 function sysNotify(m){
   try{if(window.Notification&&Notification.permission==="granted"){
     if(navigator.serviceWorker&&navigator.serviceWorker.ready){navigator.serviceWorker.ready.then(function(r){r.showNotification("Enregistrement des lots",{body:m,icon:"icon-192.png"})})}
@@ -236,17 +238,15 @@ $("sendbatch").onclick=function(){
     if(!confirm("Toutes les lignes ont déjà été envoyées.\nRenvoyer tout le registre dans un nouvel onglet ?"))return;
     recs=LOG.slice()}
   try{if(window.Notification&&Notification.permission==="default")Notification.requestPermission()}catch(e){}
-  var b=$("sendbatch");sending=true;b.disabled=true;$("sendst").textContent="Envoi en cours…";$("sendst").className="";
+  var b=$("sendbatch");sending=true;b.disabled=true;b.textContent="Envoi…";
   var p=recs.map(function(e){var i=LOG.indexOf(e);return {n:i+1,code:e.code,name:e.name,lot:e.lot,exp:e.exp,unit:e.unit||"",t:e.t,id:e.id}});
   fetch(CFG.url,{method:"POST",body:JSON.stringify({key:CFG.key,action:"batch",records:p})}).then(jsonRes).then(function(j){
     if(!j.ok||j.count!==recs.length)throw new Error("Réception non confirmée par le serveur");
     recs.forEach(function(e){e.sent=true});sv("log",LOG);render();
-    LS={count:j.count,sheet:j.sheet,t:new Date().toLocaleString("fr-FR")};sv("lastsend",LS);showLast();
     var m="✓ "+j.count+" ligne(s) bien reçue(s) dans l'onglet « "+j.sheet+" »";
     toast(m,true);sysNotify(m)})
-  .catch(function(e){var m="Échec de l'envoi : "+errMsg(e)+". Les lignes sont conservées.";$("sendst").textContent=m;$("sendst").className="bad";toast(m)})
-  .then(function(){sending=false;b.disabled=false})};
-showLast();
+  .catch(function(e){var m="Échec de l'envoi : "+errMsg(e)+". Les lignes sont conservées.";toast(m)})
+  .then(function(){sending=false;b.disabled=false;render()})};
 window.addEventListener("online",syncAll);window.addEventListener("offline",stat);
 DB=ld("db2")||{};UNITS=ld("units")||{};LOG=ld("log")||[];
 LOG.forEach(function(e){if(!e.id){e.id=newId();e.synced=false}});
