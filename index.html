@@ -38,6 +38,10 @@ tbody tr.sel td{background:var(--acc);color:#fff}
 #del{display:none;background:var(--bad);border-color:var(--bad)}
 #toast{position:fixed;top:12px;inset-inline:12px;max-width:536px;margin-inline:auto;padding:12px 14px;border-radius:8px;background:var(--bad);color:#fff;font-size:15px;box-shadow:0 4px 14px rgba(0,0,0,.35);z-index:20;opacity:0;pointer-events:none;transition:opacity .2s}
 #toast.show{opacity:1}
+#toast.okt{background:#1f6b4a}
+#sendst{font-size:13px;margin-top:6px;color:var(--mut)}
+#sendst.ok{color:var(--acc)}
+#sendst.bad{color:var(--bad)}
 .wrap{position:relative}
 #sug{display:none;position:absolute;inset-inline:0;top:100%;z-index:5;max-height:260px;overflow-y:auto;background:var(--card);border:1px solid var(--acc);border-radius:8px;margin-top:2px}
 #sug div{padding:10px 12px;border-bottom:1px solid var(--line)}
@@ -95,6 +99,8 @@ th,td{border-bottom:1px solid var(--line);padding:6px;text-align:left;white-spac
     <button class="sec" id="exp_csv">Exporter vers Excel</button>
     <button class="sec" id="clr">Effacer le registre</button>
   </div>
+  <button id="sendbatch">Envoyer vers Google Sheets (nouvel onglet)</button>
+  <div id="sendst"></div>
 </div>
 
 <div id="toast"></div>
@@ -127,13 +133,14 @@ function loadDB(rows){
   sv("db2",DB);show()}
 function cnt(){var n=0;for(var k in DB)n+=DB[k].length;return n}
 function show(){var n=cnt();$("count").textContent=n?(n+" lignes chargées — fonctionne hors ligne"):"Aucune donnée chargée";$("count").className=n?"ok":"bad"}
-function toast(m){var t=$("toast");t.textContent=m;t.className="show";clearTimeout(tt);tt=setTimeout(function(){t.className=""},3500);if(navigator.vibrate)navigator.vibrate(200)}
+function toast(m,ok){var t=$("toast");t.textContent=m;t.className=ok?"show okt":"show";clearTimeout(tt);tt=setTimeout(function(){t.className=""},ok?6000:3500);if(navigator.vibrate)navigator.vibrate(200)}
 function render(){
   var tb=$("tbl").tBodies[0];tb.innerHTML="";
   LOG.forEach(function(e,i){var tr=tb.insertRow();if(i===selIdx)tr.className="sel";
-    [(i+1)+(e.synced?" ✓":""),e.code,e.name,e.lot,e.exp,e.unit||"",e.t].forEach(function(v){tr.insertCell().textContent=v});
+    [(i+1)+(e.synced?" ✓":"")+(e.sent?" ⇧":""),e.code,e.name,e.lot,e.exp,e.unit||"",e.t].forEach(function(v){tr.insertCell().textContent=v});
     tr.onclick=function(){selIdx=(selIdx===i?-1:i);render()}});
   $("n").textContent=LOG.length;
+  var pb=LOG.filter(function(e){return !e.sent}).length;$("sendbatch").textContent="Envoyer vers Google Sheets (nouvel onglet)"+(pb?" · "+pb+" à envoyer":"");
   $("del").style.display=selIdx>=0?"block":"none"}
 function look(){
   var k=norm($("lot").value),L=DB[k]||[];cur=L.length===1?L[0]:null;
@@ -211,6 +218,35 @@ function syncAll(){
 $("apiurl").value=CFG.url;$("apikey").value=CFG.key;
 $("cfgsave").onclick=function(){var u=$("apiurl").value.trim();if(u&&!/\/exec$/.test(u)){$("syncst").textContent="L'URL doit se terminer par /exec";return}CFG={url:u,key:$("apikey").value.trim()};sv("cfg",CFG);syncAll()};
 $("syncnow").onclick=syncAll;
+
+var LS=ld("lastsend");
+function showLast(){if(LS){$("sendst").textContent="⇧ Dernier envoi : "+LS.count+" ligne(s) reçue(s) dans l'onglet « "+LS.sheet+" » le "+LS.t;$("sendst").className="ok"}}
+function sysNotify(m){
+  try{if(window.Notification&&Notification.permission==="granted"){
+    if(navigator.serviceWorker&&navigator.serviceWorker.ready){navigator.serviceWorker.ready.then(function(r){r.showNotification("Enregistrement des lots",{body:m,icon:"icon-192.png"})})}
+    else new Notification("Enregistrement des lots",{body:m})}}catch(e){}}
+var sending=false;
+$("sendbatch").onclick=function(){
+  if(sending)return;
+  if(!CFG.url||!CFG.key){toast("Configurez d'abord l'URL du script et la clé secrète");return}
+  if(!LOG.length){toast("Le registre est vide");return}
+  if(!navigator.onLine){toast("Hors ligne : les lignes restent enregistrées, réessayez avec Internet");return}
+  var recs=LOG.filter(function(e){return !e.sent});
+  if(!recs.length){
+    if(!confirm("Toutes les lignes ont déjà été envoyées.\nRenvoyer tout le registre dans un nouvel onglet ?"))return;
+    recs=LOG.slice()}
+  try{if(window.Notification&&Notification.permission==="default")Notification.requestPermission()}catch(e){}
+  var b=$("sendbatch");sending=true;b.disabled=true;$("sendst").textContent="Envoi en cours…";$("sendst").className="";
+  var p=recs.map(function(e){var i=LOG.indexOf(e);return {n:i+1,code:e.code,name:e.name,lot:e.lot,exp:e.exp,unit:e.unit||"",t:e.t,id:e.id}});
+  fetch(CFG.url,{method:"POST",body:JSON.stringify({key:CFG.key,action:"batch",records:p})}).then(jsonRes).then(function(j){
+    if(!j.ok||j.count!==recs.length)throw new Error("Réception non confirmée par le serveur");
+    recs.forEach(function(e){e.sent=true});sv("log",LOG);render();
+    LS={count:j.count,sheet:j.sheet,t:new Date().toLocaleString("fr-FR")};sv("lastsend",LS);showLast();
+    var m="✓ "+j.count+" ligne(s) bien reçue(s) dans l'onglet « "+j.sheet+" »";
+    toast(m,true);sysNotify(m)})
+  .catch(function(e){var m="Échec de l'envoi : "+errMsg(e)+". Les lignes sont conservées.";$("sendst").textContent=m;$("sendst").className="bad";toast(m)})
+  .then(function(){sending=false;b.disabled=false})};
+showLast();
 window.addEventListener("online",syncAll);window.addEventListener("offline",stat);
 DB=ld("db2")||{};UNITS=ld("units")||{};LOG=ld("log")||[];
 LOG.forEach(function(e){if(!e.id){e.id=newId();e.synced=false}});
