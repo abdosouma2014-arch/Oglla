@@ -109,7 +109,7 @@ tbody tr.sel td{background:var(--acc);color:var(--onacc)}
 
 <div id="toast"></div>
 <script>
-var DB={}, UNITS={}, LOG=[], cur=null, selIdx=-1, tt;
+var DB={}, DBL={}, DBS={}, UNITS={}, LOG=[], cur=null, selIdx=-1, tt;
 var $=function(i){return document.getElementById(i)};
 function ld(k){try{return JSON.parse(localStorage.getItem(k)||"null")}catch(e){return null}}
 function sv(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
@@ -126,17 +126,29 @@ function parseCSV(t){
     else c+=ch}
   if(c||r.length){r.push(c);rows.push(r)}
   return rows}
-function loadDB(rows){
-  DB={};var n=0;
+function build(rows){
+  var D={};
   rows.forEach(function(r,i){
     if(r.length<4)return;
     var lot=norm(r[2]); if(!lot||(i==0&&isNaN(parseFloat(r[2]))&&!/\d/.test(r[2])))return;
-    var e={code:r[0].trim(),name:r[1].trim(),lot:r[2].trim(),exp:r[3].trim(),unit:(r[4]||"").trim()};
-    var L=DB[lot]=DB[lot]||[];
-    if(!L.some(function(x){return x.code===e.code&&x.exp===e.exp}))L.push(e);n++});
-  sv("db2",DB);show()}
-function cnt(){var n=0;for(var k in DB)n+=DB[k].length;return n}
-function show(){var n=cnt();$("count").textContent=n?(n+" lignes chargées — fonctionne hors ligne"):"Aucune donnée chargée";$("count").className=n?"ok":"bad"}
+    var e={code:String(r[0]).trim(),name:String(r[1]).trim(),lot:String(r[2]).trim(),exp:String(r[3]).trim(),unit:String(r[4]||"").trim()};
+    var L=D[lot]=D[lot]||[];
+    if(!L.some(function(x){return x.code===e.code&&x.exp===e.exp}))L.push(e)});
+  return D}
+function cntOf(D){var n=0;for(var k in D)n+=D[k].length;return n}
+function merge(){
+  DB={};
+  [DBL,DBS].forEach(function(D){for(var k in D){var L=DB[k]=DB[k]||[];
+    D[k].forEach(function(e){if(!L.some(function(x){return x.code===e.code&&x.exp===e.exp}))L.push(e)})}})}
+function loadDB(rows,src){
+  if(src==="S"){DBS=build(rows);sv("dbs",DBS)}else{DBL=build(rows);sv("db2",DBL)}
+  merge();show()}
+function cnt(){return cntOf(DB)}
+function show(){
+  var l=cntOf(DBL),g=cntOf(DBS),p=[];
+  if(l)p.push("Base locale : "+l);if(g)p.push("Google Sheets : "+g);
+  $("count").textContent=p.length?(p.join(" · ")+" lignes — recherche dans les deux, fonctionne hors ligne"):"Aucune donnée chargée";
+  $("count").className=p.length?"ok":"bad"}
 function toast(m,ok){var t=$("toast");t.textContent=m;t.className=ok?"show okt":"show";clearTimeout(tt);tt=setTimeout(function(){t.className=""},ok?6000:4500);if(navigator.vibrate)navigator.vibrate(200)}
 function render(){
   var tb=$("tbl").tBodies[0];tb.innerHTML="";
@@ -169,11 +181,18 @@ function sugg(){
     d.onclick=function(){$("lot").value=e.lot;cur=e;fill(e);$("msg").textContent="";hideSug()};
     box.appendChild(d)});
   box.style.display="block"}
-$("lot").addEventListener("input",function(){look();sugg()});
+var lastPull=0,pulling=false;
+function hasMatch(k){for(var x in DB){if(x.indexOf(k)>-1)return true}return false}
+function fallback(){
+  var k=norm($("lot").value);
+  if(k.length<4||hasMatch(k)||!CFG.url||!navigator.onLine||pulling||Date.now()-lastPull<30000)return;
+  pulling=true;$("msg").textContent="Recherche dans Google Sheets…";$("msg").className="ok";
+  pull().catch(function(){}).then(function(){pulling=false;look();sugg()})}
+$("lot").addEventListener("input",function(){look();sugg();fallback()});
 document.addEventListener("click",function(e){if(!e.target.closest(".wrap"))hideSug()});
 $("file").addEventListener("change",function(e){
   var f=e.target.files[0];if(!f)return;var fr=new FileReader();
-  fr.onload=function(){loadDB(parseCSV(fr.result))};fr.readAsText(f,"UTF-8")});
+  fr.onload=function(){loadDB(parseCSV(fr.result),"L")};fr.readAsText(f,"UTF-8")});
 $("save").onclick=function(){
   if(!cur){$("msg").textContent="Saisissez d'abord un numéro de lot valide";$("msg").className="bad";return}
   var dup=LOG.some(function(e){return e.lot.toLowerCase()===cur.lot.toLowerCase()&&e.code===cur.code});
@@ -207,7 +226,7 @@ function errMsg(e){var m=(e&&e.message)||"";
   return m||"erreur"}
 function pull(){
   return fetch(CFG.url+"?key="+encodeURIComponent(CFG.key)).then(jsonRes).then(function(j){
-    if(!j.rows)throw new Error("bad");loadDB(j.rows)})}
+    if(!j.rows)throw new Error("bad");lastPull=Date.now();loadDB(j.rows,"S")})}
 function push(){
   var p=LOG.filter(function(e){return !e.synced});
   if(!p.length)return Promise.resolve();
@@ -248,7 +267,7 @@ $("sendbatch").onclick=function(){
   .catch(function(e){var m="Échec de l'envoi : "+errMsg(e)+". Les lignes sont conservées.";toast(m)})
   .then(function(){sending=false;b.disabled=false;render()})};
 window.addEventListener("online",syncAll);window.addEventListener("offline",stat);
-DB=ld("db2")||{};UNITS=ld("units")||{};LOG=ld("log")||[];
+DBL=ld("db2")||{};DBS=ld("dbs")||{};merge();UNITS=ld("units")||{};LOG=ld("log")||[];
 LOG.forEach(function(e){if(!e.id){e.id=newId();e.synced=false}});
 show();render();stat();setTimeout(syncAll,600);
 if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})})}
