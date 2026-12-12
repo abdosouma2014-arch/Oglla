@@ -220,12 +220,12 @@ function stat(){
 function jsonRes(r){return r.text().then(function(t){var j;try{j=JSON.parse(t)}catch(e){throw new Error("html")}if(j.error)throw new Error(j.error);return j})}
 function errMsg(e){var m=(e&&e.message)||"";
   if(m==="unauthorized")return "clé secrète incorrecte";
-  if(m.indexOf("Stock")>-1)return "onglet Stock introuvable";
+  if(m.indexOf("introuvable")>-1)return m;
   if(m==="html")return "script non public ou URL incorrecte";
   if(/fetch|network/i.test(m))return "connexion impossible (URL incorrecte ou script non publié)";
   return m||"erreur"}
 function pull(){
-  return fetch(CFG.url+"?key="+encodeURIComponent(CFG.key)).then(jsonRes).then(function(j){
+  return fetch(CFG.url+"?key="+encodeURIComponent(CFG.key)+"&sheet="+encodeURIComponent("Réception")).then(jsonRes).then(function(j){
     if(!j.rows)throw new Error("bad");lastPull=Date.now();loadDB(j.rows,"S")})}
 function push(){
   var p=LOG.filter(function(e){return !e.synced});
